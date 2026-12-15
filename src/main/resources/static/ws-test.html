@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BidRush WebSocket / STOMP 테스트</title>
+    <link rel="stylesheet" href="/ws-test.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.2.0/bundles/stomp.umd.min.js"></script>
+    <script src="/ws-test.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+    <div>
+        <h1>BidRush WebSocket / STOMP 실시간 수신 테스트</h1>
+        <p class="sub">
+            엔드포인트: <code>ws://localhost:8080/ws</code> · 구독 목적지: <code>/topic/auctions/{id}</code>
+            <span id="connBadge" class="badge">DISCONNECTED</span>
+        </p>
+    </div>
+
+    <div class="grid">
+        <section class="card">
+            <h2>1. 테스트 경매 생성 (POST /api/auctions)</h2>
+            <div class="row">
+                <label>제목
+                    <input id="titleInput" type="text" value="웹소켓 테스트 경매" />
+                </label>
+            </div>
+            <div class="row">
+                <label>시작가(원)
+                    <input id="startPriceInput" type="number" value="10000" />
+                </label>
+                <label>진행 시간(초)
+                    <input id="durationInput" type="number" value="60" />
+                </label>
+            </div>
+            <button id="createBtn" type="button">경매 생성 후 ID 자동 입력</button>
+        </section>
+
+        <section class="card">
+            <h2>2. WebSocket 연결 및 구독</h2>
+            <div class="row">
+                <label>경매 ID
+                    <input id="auctionIdInput" type="number" placeholder="예: 13" />
+                </label>
+            </div>
+            <div class="row">
+                <button id="connectBtn" type="button">연결 및 구독</button>
+                <button id="disconnectBtn" type="button" class="secondary" disabled>연결 해제</button>
+            </div>
+            <p class="sub">연결 직후 초기 상태를 1회 GET 조회하고, 이후 변경 값은 STOMP MESSAGE 프레임 수신 시에만 갱신합니다.</p>
+        </section>
+    </div>
+
+    <section class="card">
+        <h2>현재 경매 상태 (<span id="sourceLabel">수신 대기</span>)</h2>
+        <div class="metrics">
+            <div class="metric"><div class="k">id</div><div id="mId" class="v">-</div></div>
+            <div class="metric"><div class="k">currentPrice</div><div id="mPrice" class="v">-</div></div>
+            <div class="metric"><div class="k">highestBidder</div><div id="mBidder" class="v">-</div></div>
+            <div class="metric"><div class="k">status</div><div id="mStatus" class="v">-</div></div>
+            <div class="metric"><div class="k">endTime</div><div id="mEndTime" class="v">-</div></div>
+            <div class="metric"><div class="k">남은 시간</div><div id="mRemain" class="v">-</div></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>3. 입찰 요청 전송 (POST /api/auctions/{id}/bids)</h2>
+        <div class="row">
+            <label>입찰자(bidder)
+                <input id="bidderInput" type="text" value="ws-tester" />
+            </label>
+            <label>입찰 금액(amount)
+                <input id="amountInput" type="number" value="12000" />
+            </label>
+            <button id="bidBtn" type="button">입찰 보내기</button>
+        </div>
+        <p class="sub">버튼은 HTTP POST만 전송하며 화면 숫자를 직접 바꾸지 않습니다. 숫자가 바뀌면 서버가 STOMP MESSAGE를 밀어 보낸 결과입니다.</p>
+    </section>
+
+    <section class="card">
+        <div class="row row-between">
+            <h2 class="no-margin">이벤트 및 STOMP 프레임 로그</h2>
+            <button id="clearLogBtn" type="button" class="secondary">로그 비우기</button>
+        </div>
+        <pre id="log"></pre>
+    </section>
+</div>
+</body>
+</html>
