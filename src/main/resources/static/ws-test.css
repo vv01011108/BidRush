@@ -124,6 +124,11 @@ button:disabled {
     color: #991b1b;
 }
 
+.badge.closed {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
 .metrics {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

@@ -49,7 +49,6 @@ public class Auction {
     // 입찰 처리 및 마감 임박(5초 이내) 시 10초 연장 로직
     public void placeBid(String bidder, Long bidAmount, LocalDateTime now) {
         if (this.status == AuctionStatus.CLOSED || !now.isBefore(this.endTime)) {
-            this.status = AuctionStatus.CLOSED;
             throw new IllegalStateException("이미 종료된 경매입니다.");
         }
 

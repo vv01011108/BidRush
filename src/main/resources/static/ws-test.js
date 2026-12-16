@@ -45,6 +45,8 @@ function renderAuction(data, source) {
     document.getElementById('mStatus').textContent = data.status ?? '-';
     document.getElementById('mEndTime').textContent = data.endTime ?? '-';
     currentEndTime = parseLocalDateTime(data.endTime);
+    // 이미 종료된 경매(초기 GET 조회 등)면 입찰 버튼 비활성화, 아니면 다시 활성화
+    bidBtn.disabled = data.status === 'CLOSED';
 
     if (typeof data.currentPrice === 'number') {
         amountInput.value = String(data.currentPrice + 1000);
@@ -52,9 +54,26 @@ function renderAuction(data, source) {
     updateRemaining();
 }
 
+function renderClosed(closed) {
+    document.getElementById('sourceLabel').textContent = '경매 종료 알림';
+    document.getElementById('mStatus').textContent = 'CLOSED';
+    document.getElementById('mPrice').textContent =
+        typeof closed.finalPrice === 'number' ? `${closed.finalPrice.toLocaleString()}원` : '-';
+    document.getElementById('mBidder').textContent = closed.winner ?? '(유찰)';
+    document.getElementById('mEndTime').textContent = closed.endTime ?? '-';
+
+    currentEndTime = null; // 남은 시간 카운트다운 정지
+    updateRemaining();
+    document.getElementById('mRemain').textContent = '종료';
+    bidBtn.disabled = true;
+
+    setBadge(`AUCTION CLOSED (id=${closed.auctionId})`, 'closed');
+}
+
 function updateRemaining() {
     const el = document.getElementById('mRemain');
     if (!currentEndTime) {
+        if (el.textContent === '종료') return; // 종료 알림을 받은 뒤에는 표시 유지
         el.textContent = '-';
         el.className = 'v';
         return;
@@ -129,6 +148,7 @@ connectBtn.addEventListener('click', async () => {
     await fetchInitialAuction(id);
 
     const destination = `/topic/auctions/${id}`;
+    const closedDestination = `/topic/auctions/${id}/closed`;
     client = new StompJs.Client({
         brokerURL: 'ws://localhost:8080/ws',
         reconnectDelay: 0,
@@ -142,6 +162,11 @@ connectBtn.addEventListener('click', async () => {
                 appendLog(`MESSAGE 수신 (${destination}): ${message.body}`);
                 const updated = JSON.parse(message.body);
                 renderAuction(updated, `STOMP MESSAGE (${destination})`);
+            });
+            // 경매 종료 알림은 별도 토픽으로 수신
+            client.subscribe(closedDestination, (message) => {
+                appendLog(`🔔 경매 종료 수신 (${closedDestination}): ${message.body}`);
+                renderClosed(JSON.parse(message.body));
             });
         },
         onStompError: (frame) => {
