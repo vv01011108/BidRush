@@ -1,6 +1,7 @@
 package com.bidrush.facade;
 
 import com.bidrush.dto.AuctionResponse;
+import com.bidrush.service.AuctionRankingService;
 import com.bidrush.service.BidService;
 import lombok.RequiredArgsConstructor;
 import org.redisson.api.RLock;
@@ -16,7 +17,7 @@ public class BidFacade {
 
     private final RedissonClient redissonClient;
     private final BidService bidService;
-
+    private final AuctionRankingService auctionRankingService;
     private final SimpMessagingTemplate messagingTemplate;
 
     public void placeBid(Long auctionId, String bidder, Long amount) {
@@ -32,6 +33,11 @@ public class BidFacade {
 
             // 3. 열쇠를 쥔 단 1명의 스레드만 DB 트랜잭션 안으로 진입
             AuctionResponse response = bidService.placeBid(auctionId, bidder, amount);
+
+            // 4. DB 커밋 완료 후, 락 해제 전에 Redis ZSET 랭킹 갱신 (롤백 오염 및 최고가 순서 역전 방지)
+            auctionRankingService.recordBid(auctionId, response.currentPrice());
+
+            // 5. 실시간 WebSocket(STOMP) 브로드캐스트
             messagingTemplate.convertAndSend("/topic/auctions/" + auctionId, response);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

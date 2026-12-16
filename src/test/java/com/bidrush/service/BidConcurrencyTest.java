@@ -6,6 +6,7 @@ import com.bidrush.facade.BidFacade;
 import com.bidrush.repository.AuctionRepository;
 import com.bidrush.repository.BidRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,11 +34,22 @@ class BidConcurrencyTest {
     @Autowired
     private BidRepository bidRepository;
 
+    @Autowired
+    private AuctionRankingService auctionRankingService;
+
+    @BeforeEach
+    void setUp() {
+        bidRepository.deleteAllInBatch();
+        auctionRepository.deleteAllInBatch();
+        auctionRankingService.clearRankings();
+    }
+
     @AfterEach
     void tearDown() {
         // 자식(Bid) 먼저 삭제 후 부모(Auction) 삭제 (외래키 제약조건 때문)
         bidRepository.deleteAllInBatch();
         auctionRepository.deleteAllInBatch();
+        auctionRankingService.clearRankings();
     }
 
     @Test
